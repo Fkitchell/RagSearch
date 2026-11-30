@@ -1,8 +1,6 @@
-@export()
-var RagSearchContainerAppEnvName = 'RagSearchContainerAppEnv'
 
 @export()
-var RagSearchManagedIdentityName = 'RagSearch_MI'
+var AzOpenAiDeploymentName = 'ragsearch-embedding'
 
 @export()
 var CosmosDBSqlDatabaseName = 'CosmosDB_RAG'
@@ -11,13 +9,19 @@ var CosmosDBSqlDatabaseName = 'CosmosDB_RAG'
 var CosmosDBSqlContainerName = 'VectorSearch'
 
 @export()
+var RagSearchContainerAppEnvName = 'RagSearchContainerAppEnv'
+
+@export()
+var RagSearchManagedIdentityName = 'RagSearch_MI'
+
+@export()
+func CosmosDBAccountName(suffix string) string => 'ragsearchcosmosdb${suffix}'
+
+@export()
 func OpenAIServiceName(suffix string) string => toLower('OpenAiService${suffix}')
 
 @export()
 func RagSearchACRName(suffix string) string => 'ragsearch${suffix}'
 
 @export()
-func CosmosDBAccountName(suffix string) string => 'ragsearchcosmosdb${suffix}'
-
-@export()
-var AzOpenAiDeploymentName = 'ragsearch-embedding'
+func RedisDBName(suffix string) string => 'redis-ragsearch-${suffix}'

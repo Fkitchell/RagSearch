@@ -51,6 +51,31 @@ resource ACRRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' 
   }
 }
 
+resource RedisApiAccess 'Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments@2026-09-01' = {
+  parent: RedisDb
+  name: 'ragsearchapimi'
+  properties: {
+    accessPolicyName: 'default'
+    user: {
+      objectId: RagSearchManagedIdentity.properties.principalId
+    }
+  }
+}
+
+resource RedisDevAccess 'Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments@2026-09-01' = if (!empty(myPrincipalId) && myPrincipalId != '') {
+  parent: RedisDb
+  name: 'ragsearchDevUser'
+  properties: {
+    accessPolicyName: 'default'
+    user: {
+      objectId: myPrincipalId
+    }
+  }
+  dependsOn: [
+    RedisApiAccess
+  ]
+}
+
 resource MyACRRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (myPrincipalId != '') {
   name: guid(RagSearchACR.id, myPrincipalId, 'owner')
   scope: RagSearchACR
@@ -182,6 +207,7 @@ resource CosmosDBAccount 'Microsoft.DocumentDB/databaseAccounts@2026-03-15' = {
   properties: {
     databaseAccountOfferType: 'Standard'
     disableLocalAuth: true
+    enableAutomaticFailover: false
     locations: [
       {
         locationName: cosmosLocation
@@ -237,5 +263,30 @@ resource CosmosDBSqlContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDatabase
         vectorIndexes: [{ path: '/embedding', type: 'quantizedFlat' }]
       }
     }
+  }
+}
+
+resource RedisCluster 'Microsoft.Cache/redisEnterprise@2026-09-01' = {
+  name: names.RedisDBName(rgIdSuffix)
+  location: location
+  sku: {
+    name: 'Balanced_B0'
+  }
+  properties: {
+    highAvailability: 'Disabled'
+    publicNetworkAccess: 'Enabled'
+    minimumTlsVersion: '1.2'
+  }
+}
+
+resource RedisDb 'Microsoft.Cache/redisEnterprise/databases@2026-09-01' = {
+  name: 'default'
+  parent: RedisCluster
+  properties: {
+    accessKeysAuthentication: 'Disabled'
+    clientProtocol: 'Encrypted'
+    clusteringPolicy: 'OSSCluster'
+    evictionPolicy: 'AllKeysLRU'
+    port: 10000
   }
 }
