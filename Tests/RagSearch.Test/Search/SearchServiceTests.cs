@@ -1,4 +1,6 @@
-﻿using RagSearch.Api.Embeddings;
+﻿using Betalgo.Ranul.OpenAI.ObjectModels.ResponseModels;
+using RagSearch.Api.Caching;
+using RagSearch.Api.Embeddings;
 using RagSearch.Api.Search;
 using RagSearch.Api.VectorStore;
 
@@ -22,7 +24,8 @@ namespace RagSearch.Test.Search
             };
 
             var vectorStore = new FakeVectorStore(expectedHits);
-            var sut = new SearchService(embeddingClient, vectorStore);
+            var cacheStore = new FakeCacheStore(new Dictionary<string, List<SearchHit>>());
+            var sut = new SearchService(embeddingClient, vectorStore, cacheStore);
 
             // Act
             var results = await sut.SearchAsync("hello world!", 3, CancellationToken.None, null);
@@ -44,5 +47,33 @@ namespace RagSearch.Test.Search
     public sealed class FakeVectorStore(IReadOnlyList<SearchHit> hits) : IVectorStore
     {
         public Task<IReadOnlyList<SearchHit>> SearchAsync(float[] vector, int top, SearchFilter? filter, CancellationToken cancellationToken) => Task.FromResult(hits);
+    }
+
+    public sealed class FakeCacheStore(Dictionary<string, List<SearchHit>> cacheSeed) : ICacheStore
+    {
+        private readonly Dictionary<string, List<SearchHit>> _fakeCache = cacheSeed;
+
+        public string BuildKey(string query, SearchFilter? searchFilter)
+        {
+            return $"test:id:{HashCode.Combine(query, searchFilter)}";
+        }
+
+        public Task<bool> RemoveAsync(string key)
+        {
+            return Task.FromResult(_fakeCache.Remove(key));
+        }
+
+        public Task<List<SearchHit>> GetAsync(string key, CancellationToken cancellationToken)
+        {
+            var exisits = _fakeCache.TryGetValue(key, out List<SearchHit> result);
+
+            return Task.FromResult(exisits ? result : null);
+        }
+
+        public Task TrySetAsync(string key, IReadOnlyList<SearchHit> hits, TimeSpan timeSpan, CancellationToken cancellationToken)
+        {
+            _fakeCache.Add(key, [.. hits]);
+            return Task.CompletedTask;
+        }
     }
 }

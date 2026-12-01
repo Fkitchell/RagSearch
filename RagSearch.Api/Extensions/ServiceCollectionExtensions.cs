@@ -1,10 +1,12 @@
 ﻿using Azure.AI.OpenAI;
 using Azure.Identity;
 using Microsoft.Azure.Cosmos;
+using RagSearch.Api.Caching;
 using RagSearch.Api.Embeddings;
 using RagSearch.Api.Search;
 using RagSearch.Api.VectorStore;
 using RagSearch.Api.VectorStore.Cosmos;
+using StackExchange.Redis;
 
 namespace RagSearch.Api.Extensions
 {
@@ -20,6 +22,17 @@ namespace RagSearch.Api.Extensions
                 new AzureOpenAIClient(new Uri(openAISection.GetValue<string>("Uri") ??
                 throw new InvalidOperationException("OpenAI:Uri is not configured")),
                 credential));
+
+            return serviceCollection;
+        }
+
+        public static IServiceCollection AddRedisCache(this IServiceCollection serviceCollection, IConfiguration configuration)
+        {
+            RedisOptions redisOptions = new();
+            configuration.Bind("Redis", redisOptions);
+            serviceCollection.AddSingleton(_ => ConnectionMultiplexer.Connect(redisOptions.ConnectionString));
+
+            serviceCollection.AddSingleton<ICacheStore, RedisCacheStore>();
 
             return serviceCollection;
         }
