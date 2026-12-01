@@ -15,6 +15,7 @@
         "reindexing",
         "seedlib",
         "upserted",
+        "vnext",
         "xunit"
     ],
     "dotnet.defaultSolution": "RagSearch.slnx",
