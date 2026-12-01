@@ -26,7 +26,8 @@ builder.Services.AddRateLimiter(_ => _
         options.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
         options.QueueLimit = rateLimitOptions.QueueLimit;
     }));
-builder.Services.AddRedisCache(builder.Configuration);
+
+builder.Services.AddRedisCache(builder.Configuration, azCredential);
 builder.Services.AddCosmosDB(builder.Configuration, azCredential);
 builder.Services.AddAzOpenAi(builder.Configuration, azCredential);
 builder.Services.AddSearch();

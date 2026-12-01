@@ -85,7 +85,7 @@ resource ContainerApp 'Microsoft.App/containerApps@2026-07-01' = {
           name: 'ragsearch-container'
           image: '${RagSearchACR.properties.loginServer}/ragsearch-api:${imageTag}'
           env: [
-            { name: 'AZURE_CLIENT_ID', value: RagSearchManagedIdentity.properties.clientId }
+            { name: 'EntraId__ClientId', value: RagSearchManagedIdentity.properties.clientId }
             { name: 'EntraId__TenantId', value: tenant().tenantId }
             { name: 'Cosmos__Endpoint', value: CosmosDBAccount.properties.documentEndpoint }
             { name: 'Cosmos__DatabaseName', value: names.CosmosDBSqlDatabaseName }
@@ -95,8 +95,7 @@ resource ContainerApp 'Microsoft.App/containerApps@2026-07-01' = {
             { name: 'OpenAI__Uri', value: OpenAIService.properties.endpoint }
             { name: 'RateLimit__PermitLimit', value: '50' }
             { name: 'RateLimit__QueueLimit', value: '50' }
-            { name: 'Redis__HostName', value: RedisCluster.properties.hostName }
-            { name: 'Redis__Port', value: '10000' }
+            { name: 'Redis__ConnectionString', value: '${RedisCluster.properties.hostName}:10000' }
           ]
           probes: [
             {

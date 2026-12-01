@@ -26,11 +26,35 @@ namespace RagSearch.Api.Extensions
             return serviceCollection;
         }
 
-        public static IServiceCollection AddRedisCache(this IServiceCollection serviceCollection, IConfiguration configuration)
+        public static IServiceCollection AddRedisCache(this IServiceCollection serviceCollection, IConfiguration configuration, DefaultAzureCredential credential)
         {
             RedisOptions redisOptions = new();
             configuration.Bind("Redis", redisOptions);
-            serviceCollection.AddSingleton(_ => ConnectionMultiplexer.Connect(redisOptions.ConnectionString));
+
+            serviceCollection.AddSingleton<IConnectionMultiplexer>(_ =>
+            {
+                ConfigurationOptions configurationOptions;
+
+                if (!string.IsNullOrWhiteSpace(redisOptions.ConnectionString))
+                {
+                    configurationOptions = ConfigurationOptions.Parse(redisOptions.ConnectionString);
+                }
+                else if (!string.IsNullOrWhiteSpace(redisOptions.HostName))
+                {
+
+                    configurationOptions = new ConfigurationOptions() { Ssl = true };
+                    configurationOptions.EndPoints.Add(redisOptions.HostName, redisOptions.Port);
+                    configurationOptions.ConfigureForAzureWithTokenCredentialAsync(credential)
+                        .GetAwaiter()
+                        .GetResult();
+                }
+                else
+                {
+                    throw new InvalidOperationException("Configure Redis:ConnectionString (local) or Redis:HostName (Azure).");
+                }
+                configurationOptions.AbortOnConnectFail = false;
+                return ConnectionMultiplexer.Connect(configurationOptions);
+            });
 
             serviceCollection.AddSingleton<ICacheStore, RedisCacheStore>();
 

@@ -4,7 +4,7 @@ using StackExchange.Redis;
 
 namespace RagSearch.Api.Caching
 {
-    public class RedisCacheStore(ConnectionMultiplexer connectionMultiplexer) : ICacheStore
+    public class RedisCacheStore(IConnectionMultiplexer connectionMultiplexer) : ICacheStore
     {
         private readonly IDatabase _database = connectionMultiplexer.GetDatabase();
         private readonly TimeSpan _defaultExpiration = TimeSpan.FromMinutes(10);
@@ -17,6 +17,9 @@ namespace RagSearch.Api.Caching
         public async Task<List<SearchHit>> GetAsync(string key, CancellationToken cancellationToken)
         {
             var cachedValue = await _database.StringGetAsync(key);
+
+            if (cachedValue.IsNullOrEmpty)
+                return null;
 
             return JsonConvert.DeserializeObject<List<SearchHit>?>(cachedValue);
         }
