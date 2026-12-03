@@ -1,39 +1,64 @@
-﻿using Newtonsoft.Json;
+﻿using Microsoft.AspNetCore.Diagnostics;
+using Newtonsoft.Json;
 using RagSearch.Api.Search;
 using StackExchange.Redis;
 
 namespace RagSearch.Api.Caching
 {
-    public class RedisCacheStore(IConnectionMultiplexer connectionMultiplexer) : ICacheStore
+    public class RedisCacheStore(IConnectionMultiplexer connectionMultiplexer, ILogger<RedisCacheStore> logger) : ICacheStore
     {
         private readonly IDatabase _database = connectionMultiplexer.GetDatabase();
-        private readonly TimeSpan _defaultExpiration = TimeSpan.FromMinutes(10);
+        private readonly ILogger<RedisCacheStore> _logger = logger;
 
-        public string BuildKey(string query, SearchFilter? searchFilter)
+        public async Task<List<SearchHit>?> TryGetAsync(string key, CancellationToken cancellationToken)
         {
-            return $"search:gen:{HashCode.Combine(query, searchFilter)}";
-        }
+            try
+            {
+                var cachedValue = await _database.StringGetAsync(key).WaitAsync(cancellationToken);
 
-        public async Task<List<SearchHit>> GetAsync(string key, CancellationToken cancellationToken)
-        {
-            var cachedValue = await _database.StringGetAsync(key);
+                if (cachedValue.IsNullOrEmpty)
+                    return null;
 
-            if (cachedValue.IsNullOrEmpty)
+                return JsonConvert.DeserializeObject<List<SearchHit>>(cachedValue.ToString());
+            }
+            catch (Exception ex) when (ex is RedisException or TimeoutException)
+            {
+                _logger.LogWarning(ex, "Cache read failed for {CacheKey}; treating as a miss.", key);
                 return null;
-
-            return JsonConvert.DeserializeObject<List<SearchHit>?>(cachedValue);
+            }
+            catch (JsonException ex)
+            {
+                _logger.LogWarning(ex, "Cached value for {CacheKey} could not be deserialized; treating as a miss.", key);
+                return null;
+            }
         }
 
-        public async Task TrySetAsync(string key, IReadOnlyList<SearchHit> hits, TimeSpan timeSpan, CancellationToken cancellationToken)
+        public async Task TrySetAsync(string key, IReadOnlyList<SearchHit> hits, TimeSpan timeToLive, CancellationToken cancellationToken)
         {
-            var serializedHits = JsonConvert.SerializeObject(hits);
+            ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(timeToLive, TimeSpan.Zero);
 
-            await _database.StringSetAsync(key, serializedHits, _defaultExpiration);
+            try
+            {
+                var serializedHits = JsonConvert.SerializeObject(hits);
+                await _database.StringSetAsync(key, serializedHits,  timeToLive).WaitAsync(cancellationToken);
+            }
+            catch (Exception ex) when (ex is RedisException or TimeoutException)
+            {
+                _logger.LogWarning(ex, "Cache write failed for {CacheKey}; continuing without caching.", key);
+            }
         }
 
-        public async Task<bool> RemoveAsync(string key)
+        public async Task<bool> RemoveAsync(string key, CancellationToken cancellationToken)
         {
-            return await _database.KeyDeleteAsync(key);
+            try
+            {
+                return await _database.KeyDeleteAsync(key).WaitAsync(cancellationToken);
+            }
+            catch (Exception ex) when (ex is RedisException or TimeoutException)
+            {
+                _logger.LogWarning(ex, "Cache delete failed for {CacheKey}.", key);
+                return false;
+            }
         }
     }
 }

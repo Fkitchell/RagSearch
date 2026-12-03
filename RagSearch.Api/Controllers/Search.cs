@@ -21,10 +21,10 @@ namespace RagSearch.Api.Controllers
             else if (q.Length > 500)
                 errorDict.Add("q", "Parameter 'q' has a max length of 500 chars.");
 
-            if (top > 20)
-                errorDict.Add("top", "Parameter top cannot be more than 20.");
-            else if (top < 0)
-                errorDict.Add("top", "Parameter top cannot be negative.");
+            if (top > SearchLimits.MaxTop)
+                errorDict.Add("top", $"Parameter top cannot be more than {SearchLimits.MaxTop}.");
+            else if (top <= 0)
+                errorDict.Add("top", "Parameter top must be more than 0.");
 
             if (errorDict.Keys.Count != 0)
                 return BadRequest(errorDict);

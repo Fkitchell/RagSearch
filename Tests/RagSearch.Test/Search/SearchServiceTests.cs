@@ -1,5 +1,4 @@
-﻿using Betalgo.Ranul.OpenAI.ObjectModels.ResponseModels;
-using RagSearch.Api.Caching;
+﻿using RagSearch.Api.Caching;
 using RagSearch.Api.Embeddings;
 using RagSearch.Api.Search;
 using RagSearch.Api.VectorStore;
@@ -58,14 +57,14 @@ namespace RagSearch.Test.Search
             return $"test:id:{HashCode.Combine(query, searchFilter)}";
         }
 
-        public Task<bool> RemoveAsync(string key)
+        public Task<bool> RemoveAsync(string key, CancellationToken cancellationToken)
         {
             return Task.FromResult(_fakeCache.Remove(key));
         }
 
-        public Task<List<SearchHit>> GetAsync(string key, CancellationToken cancellationToken)
+        public Task<List<SearchHit>?> TryGetAsync(string key, CancellationToken cancellationToken)
         {
-            var exisits = _fakeCache.TryGetValue(key, out List<SearchHit> result);
+            var exisits = _fakeCache.TryGetValue(key, out List<SearchHit>? result);
 
             return Task.FromResult(exisits ? result : null);
         }

@@ -16,20 +16,22 @@ namespace RagSearch.Api.Search
             CancellationToken cancellationToken,
             SearchFilter? searchFilter = default)
         {
-            string key = _cacheStore.BuildKey(query, searchFilter);
-            var cached = await _cacheStore.GetAsync(key, cancellationToken);
+            if (top <= 0) return [];
+
+            string key = SearchCacheKey.Build(_embeddingClient.GetEmbeddingModelName(), query, searchFilter);
+            var cached = await _cacheStore.TryGetAsync(key, cancellationToken);
 
             if (cached is not null)
-                return cached.Take(top).ToList();
+                return [.. cached.Take(top)];
 
             var hits = await _vectorStore.SearchAsync(await _embeddingClient.EmbedAsync(query, cancellationToken),
-                                                             top,
+                                                             SearchLimits.MaxTop,
                                                              searchFilter,
                                                              cancellationToken);
 
-            await _cacheStore.TrySetAsync(key, hits, TimeSpan.FromMinutes(10), cancellationToken);
+            await _cacheStore.TrySetAsync(key, hits, SearchLimits.DefaultCacheTtl, cancellationToken);
 
-            return hits;
+            return [.. hits.Take(top)];
         }
     }
 }

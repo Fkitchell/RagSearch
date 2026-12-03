@@ -1,0 +1,78 @@
+name: PR Validate
+
+on:
+    pull_request:
+        branches:
+            - main
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+    cancel-in-progress: true
+
+jobs:
+    run-lint:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            statuses: write
+
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v7.0.1
+
+              with:
+                  # Full git history is needed to get a proper list of changed files within `super-linter`
+                  fetch-depth: 0
+                  persist-credentials: false
+
+            - name: Lint Code Base
+              uses: super-linter/super-linter/slim@v7.1.0
+              env:
+                  DEFAULT_BRANCH: main
+                  FILTER_REGEX_EXCLUDE: (.*/obj/.*|.*/bin/.*)
+                  VALIDATE_ALL_CODEBASE: false
+                  VALIDATE_CSHARP: true
+                  VALIDATE_GITHUB_ACTIONS: true
+                  VALIDATE_GITLEAKS: true
+                  VALIDATE_JSCPD: true
+                  VALIDATE_DOCKERFILE_HADOLINT: true
+                  VALIDATE_CHECKOV: true
+                  VALIDATE_BASH_EXEC: true
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    test:
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v7.0.1
+              with:
+                  persist-credentials: false
+            - name: setup dotnet
+              uses: actions/setup-dotnet@v6
+              with:
+                  dotnet-version: 10.0.x
+
+            - name: Check C# formatting
+              run: dotnet format whitespace --folder --verify-no-changes
+            - name: Dotnet Test
+              run: dotnet test --solution RagSearch.slnx --configuration Release
+
+    bicep-lint:
+        runs-on: ubuntu-latest
+        steps:
+            # Checkout the repository to the GitHub Actions runner
+            - name: Checkout
+              uses: actions/checkout@v3
+
+            # Authenticate to Az CLI using OIDC
+            - name: "Az CLI login"
+              uses: azure/login@v1
+              with:
+                  client-id: ${{ secrets.AZURE_CLIENT_ID }}
+                  tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+                  subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+            - name: Bicep Lint
+              uses: Azure/cli@v1
+              with:
+                  inlineScript: az bicep build --file main.bicep
