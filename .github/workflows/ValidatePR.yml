@@ -152,6 +152,6 @@ jobs:
                   validation-level: providerNoRbac
                   scope: resourceGroup
                   subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-                  parameters: imageTag=${ GITHUB_SHA::7 }
+                  parameters: imageTag=linterTest
                   resource-group-name: RagSearch
                   template-file: infra/app.bicep
