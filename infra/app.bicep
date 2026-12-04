@@ -31,6 +31,10 @@ resource azOpenAiDeployment 'Microsoft.CognitiveServices/accounts/deployments@20
   parent: OpenAIService
 }
 
+resource RedisCluster 'Microsoft.Cache/redisEnterprise@2026-09-01' existing = {
+  name: names.RedisClusterName(rgIdSuffix)
+}
+
 resource ContainerApp 'Microsoft.App/containerApps@2026-07-01' = {
   name: 'ragsearch-api'
   location: rgLocation
@@ -91,7 +95,7 @@ resource ContainerApp 'Microsoft.App/containerApps@2026-07-01' = {
             { name: 'OpenAI__Uri', value: OpenAIService.properties.endpoint }
             { name: 'RateLimit__PermitLimit', value: '50' }
             { name: 'RateLimit__QueueLimit', value: '50' }
-            { name: 'Redis__HostName', value: 'RedisCluster.properties.hostName' }
+            { name: 'Redis__HostName', value: RedisCluster.properties.hostName }
             { name: 'Redis__Port', value: '10000' }
           ]
           probes: [
