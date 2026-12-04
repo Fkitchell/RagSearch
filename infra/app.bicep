@@ -95,7 +95,7 @@ resource ContainerApp 'Microsoft.App/containerApps@2026-07-01' = {
             { name: 'OpenAI__Uri', value: OpenAIService.properties.endpoint }
             { name: 'RateLimit__PermitLimit', value: '50' }
             { name: 'RateLimit__QueueLimit', value: '50' }
-            { name: 'Redis__HostName', value: RedisCluster.properties.hostName }
+            { name: 'Redis__HostName', value: 'RedisCluster.properties.hostName' }
             { name: 'Redis__Port', value: '10000' }
           ]
           probes: [
