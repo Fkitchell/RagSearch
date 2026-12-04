@@ -24,4 +24,4 @@ func OpenAIServiceName(suffix string) string => toLower('OpenAiService${suffix}'
 func RagSearchACRName(suffix string) string => 'ragsearch${suffix}'
 
 @export()
-func RedisDBName(suffix string) string => 'redis-ragsearch-${suffix}'
+func RedisClusterName(suffix string) string => 'redis-ragsearch-${suffix}'

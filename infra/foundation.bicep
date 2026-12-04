@@ -267,7 +267,7 @@ resource CosmosDBSqlContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDatabase
 }
 
 resource RedisCluster 'Microsoft.Cache/redisEnterprise@2026-09-01' = {
-  name: names.RedisDBName(rgIdSuffix)
+  name: names.RedisClusterName(rgIdSuffix)
   location: location
   sku: {
     name: 'Balanced_B0'
