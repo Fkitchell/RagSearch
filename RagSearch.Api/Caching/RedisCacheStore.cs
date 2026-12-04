@@ -40,7 +40,7 @@ namespace RagSearch.Api.Caching
             try
             {
                 var serializedHits = JsonConvert.SerializeObject(hits);
-                await _database.StringSetAsync(key, serializedHits,  timeToLive).WaitAsync(cancellationToken);
+                await _database.StringSetAsync(key, serializedHits, timeToLive).WaitAsync(cancellationToken);
             }
             catch (Exception ex) when (ex is RedisException or TimeoutException)
             {

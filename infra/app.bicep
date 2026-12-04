@@ -31,10 +31,6 @@ resource azOpenAiDeployment 'Microsoft.CognitiveServices/accounts/deployments@20
   parent: OpenAIService
 }
 
-resource RedisCluster 'Microsoft.Cache/redisEnterprise@2026-09-01' existing = {
-  name: names.RedisDBName(rgIdSuffix)
-}
-
 resource ContainerApp 'Microsoft.App/containerApps@2026-07-01' = {
   name: 'ragsearch-api'
   location: rgLocation
