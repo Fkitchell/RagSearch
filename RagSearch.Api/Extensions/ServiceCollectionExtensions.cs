@@ -1,10 +1,12 @@
 ﻿using Azure.AI.OpenAI;
 using Azure.Identity;
 using Microsoft.Azure.Cosmos;
+using RagSearch.Api.Caching;
 using RagSearch.Api.Embeddings;
 using RagSearch.Api.Search;
 using RagSearch.Api.VectorStore;
 using RagSearch.Api.VectorStore.Cosmos;
+using StackExchange.Redis;
 
 namespace RagSearch.Api.Extensions
 {
@@ -20,6 +22,41 @@ namespace RagSearch.Api.Extensions
                 new AzureOpenAIClient(new Uri(openAISection.GetValue<string>("Uri") ??
                 throw new InvalidOperationException("OpenAI:Uri is not configured")),
                 credential));
+
+            return serviceCollection;
+        }
+
+        public static IServiceCollection AddRedisCache(this IServiceCollection serviceCollection, IConfiguration configuration, DefaultAzureCredential credential)
+        {
+            RedisOptions redisOptions = new();
+            configuration.Bind("Redis", redisOptions);
+
+            serviceCollection.AddSingleton<IConnectionMultiplexer>(_ =>
+            {
+                ConfigurationOptions configurationOptions;
+
+                if (!string.IsNullOrWhiteSpace(redisOptions.ConnectionString))
+                {
+                    configurationOptions = ConfigurationOptions.Parse(redisOptions.ConnectionString);
+                }
+                else if (!string.IsNullOrWhiteSpace(redisOptions.HostName))
+                {
+
+                    configurationOptions = new ConfigurationOptions() { Ssl = true };
+                    configurationOptions.EndPoints.Add(redisOptions.HostName, redisOptions.Port);
+                    configurationOptions.ConfigureForAzureWithTokenCredentialAsync(credential)
+                        .GetAwaiter()
+                        .GetResult();
+                }
+                else
+                {
+                    throw new InvalidOperationException("Configure Redis:ConnectionString (local) or Redis:HostName (Azure).");
+                }
+                configurationOptions.AbortOnConnectFail = false;
+                return ConnectionMultiplexer.Connect(configurationOptions);
+            });
+
+            serviceCollection.AddSingleton<ICacheStore, RedisCacheStore>();
 
             return serviceCollection;
         }

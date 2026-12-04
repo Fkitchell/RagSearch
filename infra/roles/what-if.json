@@ -1,0 +1,16 @@
+{
+  "Name": "RagSearch Bicep What-If",
+  "IsCustom": true,
+  "Description": "Read access plus Bicep what-if/validate on the RagSearch RG. Cannot deploy or change resources.",
+  "Actions": [
+    "*/read",
+    "Microsoft.Resources/deployments/whatIf/action",
+    "Microsoft.Resources/deployments/validate/action"
+  ],
+  "NotActions": [],
+  "DataActions": [],
+  "NotDataActions": [],
+  "AssignableScopes": [
+    "/subscriptions/8f9df2c0-4ae1-4faf-a62d-bf0d085835df/resourceGroups/RagSearch"
+  ]
+}
