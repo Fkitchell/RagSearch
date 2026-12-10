@@ -32,7 +32,7 @@ namespace RagSearch.Api.VectorStore.Cosmos
                 .WithParameter("@embedding", vector);
 
             var iterator = _container.GetItemQueryIterator<SearchHit>(queryDefinition);
-            
+
             List<SearchHit> hits = [];
 
             while (iterator.HasMoreResults)
