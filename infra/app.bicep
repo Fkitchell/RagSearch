@@ -97,6 +97,9 @@ resource ContainerApp 'Microsoft.App/containerApps@2026-07-01' = {
             { name: 'RateLimit__QueueLimit', value: '50' }
             { name: 'Redis__HostName', value: RedisCluster.properties.hostName }
             { name: 'Redis__Port', value: '10000' }
+            { name: 'ChangeFeed__Enabled', value: 'true' }
+            { name: 'ChangeFeed__ProcessorName', value: 'cache-invalidation' }
+            { name: 'ChangeFeed__LeaseContainerName', value: 'leases' }
           ]
           probes: [
             {

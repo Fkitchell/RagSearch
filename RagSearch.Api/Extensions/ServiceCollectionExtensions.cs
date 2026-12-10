@@ -2,6 +2,7 @@
 using Azure.Identity;
 using Microsoft.Azure.Cosmos;
 using RagSearch.Api.Caching;
+using RagSearch.Api.ChangeFeed;
 using RagSearch.Api.Embeddings;
 using RagSearch.Api.Search;
 using RagSearch.Api.VectorStore;
@@ -22,6 +23,44 @@ namespace RagSearch.Api.Extensions
                 new AzureOpenAIClient(new Uri(openAISection.GetValue<string>("Uri") ??
                 throw new InvalidOperationException("OpenAI:Uri is not configured")),
                 credential));
+
+            return serviceCollection;
+        }
+
+        public static IServiceCollection AddChangeFeedInvalidation(this IServiceCollection serviceCollection, IConfiguration configuration)
+        {
+            if (!configuration.GetValue("ChangeFeed:Enabled", true))
+                return serviceCollection;
+
+            serviceCollection.AddOptions<ChangeFeedOptions>()
+                .Bind(configuration.GetSection("ChagneFeed"))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+
+            serviceCollection.AddHostedService<CacheInvalidationProcessor>();
+
+            return serviceCollection;
+        }
+
+        public static IServiceCollection AddCosmosDB(this IServiceCollection serviceCollection, IConfiguration configuration, DefaultAzureCredential credential)
+        {
+
+            var cosmosSection = configuration.GetSection("Cosmos");
+
+            serviceCollection.Configure<CosmosOptions>(cosmosSection);
+
+            serviceCollection.AddSingleton(_ =>
+                new CosmosClient(
+                    cosmosSection.GetValue<string>("Endpoint")
+                        ?? throw new InvalidOperationException("Cosmos:Endpoint is not configured."),
+                    credential,
+                    new CosmosClientOptions
+                    {
+                        SerializerOptions = new CosmosSerializationOptions
+                        {
+                            PropertyNamingPolicy = CosmosPropertyNamingPolicy.CamelCase
+                        }
+                    }));
 
             return serviceCollection;
         }
@@ -56,30 +95,8 @@ namespace RagSearch.Api.Extensions
                 return ConnectionMultiplexer.Connect(configurationOptions);
             });
 
+            serviceCollection.AddSingleton<ICacheGeneration, RedisCacheGeneration>();
             serviceCollection.AddSingleton<ICacheStore, RedisCacheStore>();
-
-            return serviceCollection;
-        }
-
-        public static IServiceCollection AddCosmosDB(this IServiceCollection serviceCollection, IConfiguration configuration, DefaultAzureCredential credential)
-        {
-
-            var cosmosSection = configuration.GetSection("Cosmos");
-
-            serviceCollection.Configure<CosmosOptions>(cosmosSection);
-
-            serviceCollection.AddSingleton(_ =>
-                new CosmosClient(
-                    cosmosSection.GetValue<string>("Endpoint")
-                        ?? throw new InvalidOperationException("Cosmos:Endpoint is not configured."),
-                    credential,
-                    new CosmosClientOptions
-                    {
-                        SerializerOptions = new CosmosSerializationOptions
-                        {
-                            PropertyNamingPolicy = CosmosPropertyNamingPolicy.CamelCase
-                        }
-                    }));
 
             return serviceCollection;
         }

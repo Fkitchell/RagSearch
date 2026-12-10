@@ -6,9 +6,7 @@ namespace RagSearch.Api.Search
 {
     public static class SearchCacheKey
     {
-        private const string SchemaVersion = "v1";
-
-        public static string Build(string embeddingModel, string query, SearchFilter? filter)
+        public static string Build(string embeddingModel, long gen, string query, SearchFilter? filter)
         {
             var normalizedQuery = string.Join(' ',
                 query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
@@ -16,7 +14,7 @@ namespace RagSearch.Api.Search
             var payLoad = JsonConvert.SerializeObject(new object?[] { normalizedQuery, filter, embeddingModel });
             var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(payLoad)));
 
-            return $"search:{SchemaVersion}:{embeddingModel}:{hash}";
+            return $"search:gen:{gen}:{embeddingModel}:{hash}";
         }
     }
 }
