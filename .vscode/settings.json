@@ -28,5 +28,9 @@
             "envManager": "ms-python.python:venv",
             "packageManager": "ms-python.python:pip"
         }
+    ],
+    "github-actions.workflows.pinned.workflows": [
+        ".github/workflows/ValidatePR.yml",
+        ".github/workflows/ragsearch-api-AutoDeploy.yml"
     ]
 }

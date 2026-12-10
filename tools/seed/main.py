@@ -10,15 +10,15 @@ cosmos = CosmosDocsClient()
 docs = load_docs()
 if not docs:
     raise SystemExit(f"No .txt files found in {DOCS_DIR}")
-
+total_chunks = 0
 for doc_name, text in docs:
     chunks = chunk_text(text, 500, 100)
     vectors = openai_client.embed(chunks)
     uploaded_at = datetime.now(timezone.utc).isoformat()
     guid = str(uuid.uuid5(uuid.NAMESPACE_URL, doc_name))
-
+    doc_cost, total_cost = 0.0, 0.0
     for i, (chunk, vector) in enumerate(zip(chunks, vectors, strict=True)):
-        cosmos.upsert(
+        charge = cosmos.upsert(
             {
                 "id": f"{guid}:{i}",
                 "documentId": guid,
@@ -29,9 +29,18 @@ for doc_name, text in docs:
                 "content": chunk,
                 "embedding": vector,
                 "embeddingModel": openai_client.embedding_model_name,
-                "version": 0,
-                "activeVersion": 0,
+                "version": 1,
+                "activeVersion": 1,
                 "uploadedAt": uploaded_at,
             }
         )
-    print(f"{doc_name}: upserted {len(chunks)} chunks")
+        doc_cost += charge
+        total_cost += charge
+        total_chunks += 1
+    print(
+        f"{doc_name}: upserted {len(chunks)} chunks, {doc_cost:.2f} RU, avg: {doc_cost/len(chunks):.2f} RU/chunk"
+    )
+    doc_cost = 0.0
+print(
+    f"TOTAL: {total_chunks} chunks, {total_cost:.2f} RU, avg: {total_cost/total_chunks:.2f} RU/chunk"
+)
