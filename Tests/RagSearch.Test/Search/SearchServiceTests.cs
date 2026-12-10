@@ -1,4 +1,5 @@
 ﻿using RagSearch.Api.Caching;
+using RagSearch.Api.ChangeFeed;
 using RagSearch.Api.Embeddings;
 using RagSearch.Api.Search;
 using RagSearch.Api.VectorStore;
@@ -14,7 +15,7 @@ namespace RagSearch.Test.Search
             float[] vector = [0.1f, 0.3f, 0.4f];
             string modelName = "test-embedding-model-name";
             var embeddingClient = new FakeEmbeddingClient(vector, modelName);
-
+            long initialGen = 1;
             var expectedHits = new[]
             {
                 new SearchHit { SimilarityScore = 0.91f },
@@ -24,7 +25,8 @@ namespace RagSearch.Test.Search
 
             var vectorStore = new FakeVectorStore(expectedHits);
             var cacheStore = new FakeCacheStore(new Dictionary<string, List<SearchHit>>());
-            var sut = new SearchService(embeddingClient, vectorStore, cacheStore);
+            var generation = new FakeGeneration(initialGen);
+            var sut = new SearchService(embeddingClient, vectorStore, cacheStore, generation);
 
             // Act
             var results = await sut.SearchAsync("hello world!", 3, CancellationToken.None, null);
@@ -33,6 +35,22 @@ namespace RagSearch.Test.Search
             Assert.Equal(3, results.Count);
             Assert.Equal(0.91f, results[0].SimilarityScore);
             Assert.Equal(0.42f, results[2].SimilarityScore);
+        }
+    }
+
+    internal class FakeGeneration(long gen) : ICacheGeneration
+    {
+        private long _gen = gen;
+
+        public Task<long> GetAsync(CancellationToken cancellationToken)
+        {
+            return Task.FromResult(_gen);
+        }
+
+        public Task<long> IncremenetAsync(CancellationToken cancellationToken)
+        {
+            _gen++;
+            return Task.FromResult(_gen);
         }
     }
 

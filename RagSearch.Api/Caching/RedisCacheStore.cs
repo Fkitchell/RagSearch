@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Diagnostics;
-using Newtonsoft.Json;
+﻿using Newtonsoft.Json;
 using RagSearch.Api.Search;
 using StackExchange.Redis;
 
