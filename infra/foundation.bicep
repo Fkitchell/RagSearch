@@ -236,6 +236,21 @@ resource CosmosDBSqlDatabase 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases
   }
 }
 
+resource CosmosDBLeasesContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@2026-03-15' = {
+  parent: CosmosDBSqlDatabase
+  name: names.CosmosDBLeasesContainerName()
+  properties: {
+    resource: {
+      id: 'leases'
+      partitionKey: {
+        paths: ['/id']
+        kind: 'Hash'
+        version: 2
+      }
+    }
+  }
+}
+
 resource CosmosDBSqlContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@2026-03-15' = {
   parent: CosmosDBSqlDatabase
   name: names.CosmosDBSqlContainerName

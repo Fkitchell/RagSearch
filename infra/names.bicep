@@ -9,6 +9,9 @@ var CosmosDBSqlDatabaseName = 'CosmosDB_RAG'
 var CosmosDBSqlContainerName = 'VectorSearch'
 
 @export()
+func CosmosDBLeasesContainerName() string => 'leases'
+
+@export()
 var RagSearchContainerAppEnvName = 'RagSearchContainerAppEnv'
 
 @export()

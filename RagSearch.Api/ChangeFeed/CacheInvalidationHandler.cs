@@ -12,7 +12,7 @@ namespace RagSearch.Api.ChangeFeed
             if (changes.Count == 0)
                 return;
 
-            long gen = await _generation.IncremenetAsync(cancellationToken);
+            long gen = await _generation.IncrementAsync(cancellationToken);
 
             if (_logger.IsEnabled(LogLevel.Information))
                 _logger.LogInformation("Invalidated cache: lease {Lease}, {Count} changes, gen {Gen}", leaseToken, changes.Count, gen);

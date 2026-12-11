@@ -16,9 +16,9 @@ namespace RagSearch.Api.ChangeFeed
                 return result;
             }
             else
-                return await IncremenetAsync(cancellationToken);
+                return await IncrementAsync(cancellationToken);
         }
 
-        public async Task<long> IncremenetAsync(CancellationToken cancellationToken) => await _database.StringIncrementAsync(Key);
+        public async Task<long> IncrementAsync(CancellationToken cancellationToken) => await _database.StringIncrementAsync(Key);
     }
 }

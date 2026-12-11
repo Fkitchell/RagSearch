@@ -29,6 +29,7 @@ builder.Services.AddRateLimiter(_ => _
 
 builder.Services.AddRedisCache(builder.Configuration, azCredential);
 builder.Services.AddCosmosDB(builder.Configuration, azCredential);
+builder.Services.AddChangeFeedInvalidation(builder.Configuration);
 builder.Services.AddAzOpenAi(builder.Configuration, azCredential);
 builder.Services.AddSearch();
 
