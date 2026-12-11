@@ -33,10 +33,11 @@ namespace RagSearch.Api.Extensions
                 return serviceCollection;
 
             serviceCollection.AddOptions<ChangeFeedOptions>()
-                .Bind(configuration.GetSection("ChagneFeed"))
+                .Bind(configuration.GetSection("ChangeFeed"))
                 .ValidateDataAnnotations()
                 .ValidateOnStart();
 
+            serviceCollection.AddSingleton<CacheInvalidationHandler>();
             serviceCollection.AddHostedService<CacheInvalidationProcessor>();
 
             return serviceCollection;

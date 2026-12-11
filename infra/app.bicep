@@ -99,7 +99,7 @@ resource ContainerApp 'Microsoft.App/containerApps@2026-07-01' = {
             { name: 'Redis__Port', value: '10000' }
             { name: 'ChangeFeed__Enabled', value: 'true' }
             { name: 'ChangeFeed__ProcessorName', value: 'cache-invalidation' }
-            { name: 'ChangeFeed__LeaseContainerName', value: 'leases' }
+            { name: 'ChangeFeed__LeaseContainerName', value: names.CosmosDBLeasesContainerName() }
           ]
           probes: [
             {

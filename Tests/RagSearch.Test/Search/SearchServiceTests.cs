@@ -47,7 +47,7 @@ namespace RagSearch.Test.Search
             return Task.FromResult(_gen);
         }
 
-        public Task<long> IncremenetAsync(CancellationToken cancellationToken)
+        public Task<long> IncrementAsync(CancellationToken cancellationToken)
         {
             _gen++;
             return Task.FromResult(_gen);

@@ -19,19 +19,20 @@ config:
 
 flowchart LR
     L3[Built] ~~~ Client -.->|search| API[ASP.NET Core API<br/>Container Apps]
-    API -.-> Redis[(Azure Managed Redis<br/>cache)]
+    API --> |cache aside| Redis[(Azure Managed Redis<br/>cache)]
     Client -.->|upload| SB[[Service Bus queue]]
     SB -.-> Fn[Ingestion Function]
     Fn & API -.-> |embeddings| Cosmos[(Cosmos DB for NoSQL<br/>vector search)] & PG[(PostgreSQL + pgvector<br/>filtered search)]
     Cosmos -.->|change feed| Inval[Cache invalidation]
     PG -.->|change feed| Inval[Cache invalidation]
-    Inval -.-> Redis
+    Inval --> Redis
 
 classDef planned stroke-dasharray: 5 5
 classDef partial stroke-width:3px,stroke:orange
 
-class API partial
-class Cosmos,Inval,Redis,Client,SB,PG,Fn planned
+class Cosmos built
+class Redis,API,Inval partial
+class Client,SB,PG,Fn planned
 
 subgraph Legend
     direction TB

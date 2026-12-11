@@ -29,8 +29,8 @@ for doc_name, text in docs:
                 "content": chunk,
                 "embedding": vector,
                 "embeddingModel": openai_client.embedding_model_name,
-                "version": 1,
-                "activeVersion": 1,
+                "version": 2,
+                "activeVersion": 2,
                 "uploadedAt": uploaded_at,
             }
         )
