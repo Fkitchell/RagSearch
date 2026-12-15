@@ -7,11 +7,11 @@ var rgLocation string = resourceGroup().location
 var rgIdSuffix = uniqueString(resourceGroup().id)
 
 resource RagSearchManagedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2018-11-30' existing = {
-  name: names.RagSearchManagedIdentityName
+  name: names.RagSearchManagedIdentityName(rgIdSuffix)
 }
 
 resource ContainerAppEnv 'Microsoft.App/managedEnvironments@2026-07-01' existing = {
-  name: names.RagSearchContainerAppEnvName
+  name: names.RagSearchContainerAppEnvName(rgIdSuffix)
 }
 
 resource RagSearchACR 'Microsoft.ContainerRegistry/registries@2025-11-01' existing = {

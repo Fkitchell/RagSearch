@@ -1,4 +1,3 @@
-
 @export()
 var AzOpenAiDeploymentName = 'ragsearch-embedding'
 
@@ -12,19 +11,22 @@ var CosmosDBSqlContainerName = 'VectorSearch'
 func CosmosDBLeasesContainerName() string => 'leases'
 
 @export()
-var RagSearchContainerAppEnvName = 'RagSearchContainerAppEnv'
+func RagSearchContainerAppEnvName(suffix string) string => 'cae-ragsearch-${suffix}'
 
 @export()
-var RagSearchManagedIdentityName = 'RagSearch_MI'
+func RagSearchManagedIdentityName(suffix string) string => 'id-ragsearch-${suffix}'
 
 @export()
-func CosmosDBAccountName(suffix string) string => 'ragsearchcosmosdb${suffix}'
+func CosmosDBAccountName(suffix string) string => 'cosmos-ragsearch-${suffix}'
 
 @export()
-func OpenAIServiceName(suffix string) string => toLower('OpenAiService${suffix}')
+func OpenAIServiceName(suffix string) string => toLower('oai-ragsearch-${suffix}')
 
 @export()
-func RagSearchACRName(suffix string) string => 'ragsearch${suffix}'
+func RagSearchACRName(suffix string) string => 'cr-ragsearch${suffix}'
 
 @export()
-func RedisClusterName(suffix string) string => 'redis-ragsearch-${suffix}'
+func RedisClusterName(suffix string) string => 'amr-ragsearch-${suffix}'
+
+@export()
+func PostgresServerName(suffix string) string => 'psql-ragsearch-${suffix}'

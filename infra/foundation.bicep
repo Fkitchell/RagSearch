@@ -133,7 +133,7 @@ resource CosmosDBSqlDataRoleAssignment 'Microsoft.DocumentDB/databaseAccounts/sq
 }
 
 resource ContainerAppEnv 'Microsoft.App/managedEnvironments@2026-07-01' = {
-  name: names.RagSearchContainerAppEnvName
+  name: names.RagSearchContainerAppEnvName(rgIdSuffix)
   location: location
   properties: {
     appLogsConfiguration: {
@@ -303,5 +303,40 @@ resource RedisDb 'Microsoft.Cache/redisEnterprise/databases@2026-09-01' = {
     clusteringPolicy: 'OSSCluster'
     evictionPolicy: 'AllKeysLRU'
     port: 10000
+  }
+}
+
+resource PostgresServer 'Microsoft.DBforPostgreSQL/flexibleServers@2023-03-01' = {
+  name: names.PostgresServerName(rgIdSuffix)
+  location: location
+  sku: {
+    name: 'Standard_B1ms'
+    tier: 'Burstable'
+  }
+  properties: {
+    version: '15'
+    storage: {
+      storageSizeGB: 32
+      autoGrow: 'Enabled'
+    }
+    highAvailability: {
+      mode: 'Disabled'
+    }
+    authentication: {
+      passwordAuthentication: 'Disabled'
+      activeDirectoryAuth: 'Enabled'
+    }
+    network: {
+      publicNetworkAccess: 'Enabled'
+    }
+  }
+}
+
+resource allowVector 'Microsoft.DBforPostgreSQL/flexibleServers/configurations@2026-10-01' = {
+  parent: PostgresServer
+  name: 'azure.extensions'
+  properties: {
+    source: 'user-override'
+    value: 'VECTOR'
   }
 }
