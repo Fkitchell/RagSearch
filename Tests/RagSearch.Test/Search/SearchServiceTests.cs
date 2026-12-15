@@ -1,5 +1,4 @@
-﻿using Microsoft.CodeCoverage.Core;
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using RagSearch.Api.Caching;
 using RagSearch.Api.ChangeFeed;
 using RagSearch.Api.Embeddings;
