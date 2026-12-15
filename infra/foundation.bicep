@@ -133,7 +133,7 @@ resource CosmosDBSqlDataRoleAssignment 'Microsoft.DocumentDB/databaseAccounts/sq
 }
 
 resource ContainerAppEnv 'Microsoft.App/managedEnvironments@2026-07-01' = {
-  name: names.RagSearchContainerAppEnvName
+  name: names.RagSearchContainerAppEnvName(rgIdSuffix)
   location: location
   properties: {
     appLogsConfiguration: {
