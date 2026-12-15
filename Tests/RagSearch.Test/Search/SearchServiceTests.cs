@@ -1,4 +1,6 @@
-﻿using RagSearch.Api.Caching;
+﻿using Microsoft.CodeCoverage.Core;
+using Microsoft.Extensions.Logging;
+using RagSearch.Api.Caching;
 using RagSearch.Api.ChangeFeed;
 using RagSearch.Api.Embeddings;
 using RagSearch.Api.Search;
@@ -26,7 +28,8 @@ namespace RagSearch.Test.Search
             var vectorStore = new FakeVectorStore(expectedHits);
             var cacheStore = new FakeCacheStore(new Dictionary<string, List<SearchHit>>());
             var generation = new FakeGeneration(initialGen);
-            var sut = new SearchService(embeddingClient, vectorStore, cacheStore, generation);
+            var logger = new FakeLogger<SearchService>();
+            var sut = new SearchService(embeddingClient, vectorStore, cacheStore, generation, logger);
 
             // Act
             var results = await sut.SearchAsync("hello world!", 3, CancellationToken.None, null);
@@ -51,6 +54,49 @@ namespace RagSearch.Test.Search
         {
             _gen++;
             return Task.FromResult(_gen);
+        }
+    }
+
+    public sealed class FakeLogger<SearchService>() : ILogger<SearchService>
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull
+        {
+            throw new NotImplementedException();
+        }
+
+        public bool IsEnabled(LogLevel logLevel)
+        {
+            throw new NotImplementedException();
+        }
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            throw new NotImplementedException();
+        }
+
+        public void LogError(string message)
+        {
+            throw new NotImplementedException();
+        }
+
+        public void LogError(Exception exceptionToTrace)
+        {
+            throw new NotImplementedException();
+        }
+
+        public void LogInfo(string message)
+        {
+            throw new NotImplementedException();
+        }
+
+        public void LogVerbose(string message)
+        {
+            throw new NotImplementedException();
+        }
+
+        public void LogWarning(string message)
+        {
+            throw new NotImplementedException();
         }
     }
 
