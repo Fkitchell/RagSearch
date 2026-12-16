@@ -320,8 +320,7 @@ resource PostgresServer 'Microsoft.DBforPostgreSQL/flexibleServers@2026-10-01' =
     }
     highAvailability: {
       mode: 'Disabled'
-    }
-    
+    }    
   }
 }
 
