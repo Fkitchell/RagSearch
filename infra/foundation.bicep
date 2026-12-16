@@ -306,7 +306,7 @@ resource RedisDb 'Microsoft.Cache/redisEnterprise/databases@2026-09-01' = {
   }
 }
 
-resource PostgresServer 'Microsoft.DBforPostgreSQL/flexibleServers@2023-03-01' = {
+resource PostgresServer 'Microsoft.DBforPostgreSQL/flexibleServers@2026-10-01' = {
   name: names.PostgresServerName(rgIdSuffix)
   location: location
   sku: {
@@ -317,18 +317,10 @@ resource PostgresServer 'Microsoft.DBforPostgreSQL/flexibleServers@2023-03-01' =
     version: '15'
     storage: {
       storageSizeGB: 32
-      autoGrow: 'Enabled'
     }
     highAvailability: {
       mode: 'Disabled'
-    }
-    authentication: {
-      passwordAuthentication: 'Disabled'
-      activeDirectoryAuth: 'Enabled'
-    }
-    network: {
-      publicNetworkAccess: 'Enabled'
-    }
+    }    
   }
 }
 

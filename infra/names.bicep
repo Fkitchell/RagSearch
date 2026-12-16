@@ -23,7 +23,7 @@ func CosmosDBAccountName(suffix string) string => 'cosmos-ragsearch-${suffix}'
 func OpenAIServiceName(suffix string) string => toLower('oai-ragsearch-${suffix}')
 
 @export()
-func RagSearchACRName(suffix string) string => 'cr-ragsearch${suffix}'
+func RagSearchACRName(suffix string) string => 'crragsearch${suffix}'
 
 @export()
 func RedisClusterName(suffix string) string => 'amr-ragsearch-${suffix}'
