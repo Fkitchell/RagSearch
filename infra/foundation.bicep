@@ -53,7 +53,7 @@ resource ACRRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' 
 
 resource RedisApiAccess 'Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments@2026-09-01' = {
   parent: RedisDb
-  name: 'ragsearchapimi'
+  name: guid(RedisDb.id, RagSearchManagedIdentity.id, 'default')
   properties: {
     accessPolicyName: 'default'
     user: {
@@ -62,9 +62,9 @@ resource RedisApiAccess 'Microsoft.Cache/redisEnterprise/databases/accessPolicyA
   }
 }
 
-resource RedisDevAccess 'Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments@2026-09-01' = if (!empty(myPrincipalId) && myPrincipalId != '') {
+resource RedisDevAccess 'Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments@2026-09-01' = if (myPrincipalId != '') {
   parent: RedisDb
-  name: 'ragsearchDevUser'
+  name: guid(RedisDb.id, myPrincipalId, 'default')
   properties: {
     accessPolicyName: 'default'
     user: {
@@ -76,13 +76,42 @@ resource RedisDevAccess 'Microsoft.Cache/redisEnterprise/databases/accessPolicyA
   ]
 }
 
+resource ServiceBusReceiverRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (myPrincipalId != '') {
+  name: guid(serviceBusQueue.id, myPrincipalId, 'Azure Service Bus Data Receiver')
+  scope: serviceBusQueue
+  properties: {
+    roleDefinitionId: subscriptionResourceId(
+      'Microsoft.Authorization/roleDefinitions',
+      '4f6d3b9b-027b-4f4c-9142-0e5a2a2247e0'
+    )
+    principalType: 'ManagedIdentity'
+    principalId: myPrincipalId
+  }
+}
+
+resource ServiceBusSenderRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (myPrincipalId != '') {
+  name: guid(serviceBusQueue.id, myPrincipalId, 'Azure Service Bus Data Sender')
+  scope: serviceBusQueue
+  properties: {
+    roleDefinitionId: subscriptionResourceId(
+      'Microsoft.Authorization/roleDefinitions',
+      '69a216fc-b8fb-44d8-bc22-1f3c2cd27a39'
+    )
+    principalType: 'ManagedIdentity'
+    principalId: myPrincipalId
+  }
+}
+
 resource MyACRRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (myPrincipalId != '') {
   name: guid(RagSearchACR.id, myPrincipalId, 'owner')
   scope: RagSearchACR
   properties: {
     principalId: myPrincipalId
-    principalType: 'ServicePrincipal'
-    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '')
+    principalType: 'ManagedIdentity'
+    roleDefinitionId: subscriptionResourceId(
+      'Microsoft.Authorization/roleDefinitions',
+      '8e3af657-a8ff-443c-a75c-2fe8c4bcb635'
+    )
   }
 }
 
@@ -198,11 +227,11 @@ resource AzOpenAiDeployment 'Microsoft.CognitiveServices/accounts/deployments@20
   }
 }
 
-param cosmosLocation string = 'eastus2'
+param unrestrictedRegion string = 'eastus2'
 
 resource CosmosDBAccount 'Microsoft.DocumentDB/databaseAccounts@2026-03-15' = {
   name: names.CosmosDBAccountName(rgIdSuffix)
-  location: cosmosLocation
+  location: unrestrictedRegion
   kind: 'GlobalDocumentDB'
   properties: {
     databaseAccountOfferType: 'Standard'
@@ -210,7 +239,7 @@ resource CosmosDBAccount 'Microsoft.DocumentDB/databaseAccounts@2026-03-15' = {
     enableAutomaticFailover: false
     locations: [
       {
-        locationName: cosmosLocation
+        locationName: unrestrictedRegion
         failoverPriority: 0
         isZoneRedundant: false
       }
@@ -308,7 +337,7 @@ resource RedisDb 'Microsoft.Cache/redisEnterprise/databases@2026-09-01' = {
 
 resource PostgresServer 'Microsoft.DBforPostgreSQL/flexibleServers@2026-10-01' = {
   name: names.PostgresServerName(rgIdSuffix)
-  location: location
+  location: unrestrictedRegion
   sku: {
     name: 'Standard_B1ms'
     tier: 'Burstable'
@@ -320,7 +349,7 @@ resource PostgresServer 'Microsoft.DBforPostgreSQL/flexibleServers@2026-10-01' =
     }
     highAvailability: {
       mode: 'Disabled'
-    }    
+    }
   }
 }
 
@@ -330,5 +359,22 @@ resource allowVector 'Microsoft.DBforPostgreSQL/flexibleServers/configurations@2
   properties: {
     source: 'user-override'
     value: 'VECTOR'
+  }
+}
+
+resource serviceBusNamespace 'Microsoft.ServiceBus/namespaces@2026-01-01' = {
+  name: names.SBNamespaceName(rgIdSuffix)
+  location: location
+  sku: {
+    name: 'Basic'
+    tier: 'Basic'
+  }
+}
+
+resource serviceBusQueue 'Microsoft.ServiceBus/namespaces/queues@2026-01-01' = {
+  name: names.SBQueueName
+  parent: serviceBusNamespace
+  properties: {
+    maxDeliveryCount: 3
   }
 }

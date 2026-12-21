@@ -8,6 +8,9 @@ var CosmosDBSqlDatabaseName = 'CosmosDB_RAG'
 var CosmosDBSqlContainerName = 'VectorSearch'
 
 @export()
+var SBQueueName = 'sbq-ragsearch'
+
+@export()
 func CosmosDBLeasesContainerName() string => 'leases'
 
 @export()
@@ -30,3 +33,6 @@ func RedisClusterName(suffix string) string => 'amr-ragsearch-${suffix}'
 
 @export()
 func PostgresServerName(suffix string) string => 'psql-ragsearch-${suffix}'
+
+@export()
+func SBNamespaceName(suffix string) string => 'sbns-ragsearch-${suffix}'
