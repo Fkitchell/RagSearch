@@ -6,8 +6,8 @@ var rgLocation string = resourceGroup().location
 
 var rgIdSuffix = uniqueString(resourceGroup().id)
 
-resource RagSearchManagedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2018-11-30' existing = {
-  name: names.RagSearchManagedIdentityName(rgIdSuffix)
+resource RagSearchApiManagedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2018-11-30' existing = {
+  name: names.RagSearchApiManagedIdentityName(rgIdSuffix)
 }
 
 resource ContainerAppEnv 'Microsoft.App/managedEnvironments@2026-07-01' existing = {
@@ -36,12 +36,12 @@ resource RedisCluster 'Microsoft.Cache/redisEnterprise@2026-09-01' existing = {
 }
 
 resource ContainerApp 'Microsoft.App/containerApps@2026-07-01' = {
-  name: 'ragsearch-api'
+  name: names.ContainerAppName(rgIdSuffix)
   location: rgLocation
   identity: {
     type: 'UserAssigned'
     userAssignedIdentities: {
-      '${RagSearchManagedIdentity.id}': {}
+      '${RagSearchApiManagedIdentity.id}': {}
     }
   }
   properties: {
@@ -59,7 +59,7 @@ resource ContainerApp 'Microsoft.App/containerApps@2026-07-01' = {
       registries: [
         {
           server: RagSearchACR.properties.loginServer
-          identity: RagSearchManagedIdentity.id
+          identity: RagSearchApiManagedIdentity.id
         }
       ]
     }
@@ -85,7 +85,7 @@ resource ContainerApp 'Microsoft.App/containerApps@2026-07-01' = {
           name: 'ragsearch-container'
           image: '${RagSearchACR.properties.loginServer}/ragsearch-api:${imageTag}'
           env: [
-            { name: 'AZURE_CLIENT_ID', value: RagSearchManagedIdentity.properties.clientId }
+            { name: 'AZURE_CLIENT_ID', value: RagSearchApiManagedIdentity.properties.clientId }
             { name: 'EntraId__TenantId', value: tenant().tenantId }
             { name: 'Cosmos__Endpoint', value: CosmosDBAccount.properties.documentEndpoint }
             { name: 'Cosmos__DatabaseName', value: names.CosmosDBSqlDatabaseName }
