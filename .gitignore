@@ -430,3 +430,10 @@ FodyWeavers.xsd
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
 /RagSearch.Api/appsettings.Development.json
+__blobstorage__/236ab403-f08a-4e8e-a69d-82e6161a7a91
+__azurite_db_blob__.json
+__azurite_db_blob_extent__.json
+.gitignore
+__azurite_db_queue__.json
+__azurite_db_table__.json
+__azurite_db_queue_extent__.json
