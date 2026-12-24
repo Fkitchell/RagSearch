@@ -6,7 +6,7 @@ var location = resourceGroup().location
 var rgIdSuffix = uniqueString(resourceGroup().id)
 
 resource logAnalyticsWorkspace 'Microsoft.OperationalInsights/workspaces@2020-10-01' = {
-  name: 'RagSearchLogAnalyticsWorkspace'
+  name: names.LogAnalyticsWorkspaceName(rgIdSuffix)
   location: location
   properties: {
     retentionInDays: 30
@@ -33,13 +33,13 @@ resource RagSearchACR 'Microsoft.ContainerRegistry/registries@2025-11-01' = {
   }
 }
 
-resource RagSearchManagedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2018-11-30' = {
-  name: 'RagSearch_MI'
+resource RagSearchApiManagedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2018-11-30' = {
+  name: names.RagSearchApiManagedIdentityName(rgIdSuffix)
   location: location
 }
 
 resource ACRRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(RagSearchACR.id, RagSearchManagedIdentity.id, 'acrpull')
+  name: guid(RagSearchACR.id, RagSearchApiManagedIdentity.id, 'acrpull')
   scope: RagSearchACR
   properties: {
     roleDefinitionId: subscriptionResourceId(
@@ -47,24 +47,24 @@ resource ACRRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' 
       '7f951dda-4ed3-4680-a7ca-43fe172d538d'
     )
     principalType: 'ServicePrincipal'
-    principalId: RagSearchManagedIdentity.properties.principalId
+    principalId: RagSearchApiManagedIdentity.properties.principalId
   }
 }
 
 resource RedisApiAccess 'Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments@2026-09-01' = {
   parent: RedisDb
-  name: 'ragsearchapimi'
+  name: guid(RedisDb.id, RagSearchApiManagedIdentity.id, 'default')
   properties: {
     accessPolicyName: 'default'
     user: {
-      objectId: RagSearchManagedIdentity.properties.principalId
+      objectId: RagSearchApiManagedIdentity.properties.principalId
     }
   }
 }
 
-resource RedisDevAccess 'Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments@2026-09-01' = if (!empty(myPrincipalId) && myPrincipalId != '') {
+resource RedisDevAccess 'Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments@2026-09-01' = if (myPrincipalId != '') {
   parent: RedisDb
-  name: 'ragsearchDevUser'
+  name: guid(RedisDb.id, myPrincipalId, 'default')
   properties: {
     accessPolicyName: 'default'
     user: {
@@ -76,18 +76,47 @@ resource RedisDevAccess 'Microsoft.Cache/redisEnterprise/databases/accessPolicyA
   ]
 }
 
+resource ServiceBusReceiverRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (myPrincipalId != '') {
+  name: guid(serviceBusQueue.id, myPrincipalId, 'Azure Service Bus Data Receiver')
+  scope: serviceBusQueue
+  properties: {
+    roleDefinitionId: subscriptionResourceId(
+      'Microsoft.Authorization/roleDefinitions',
+      '4f6d3b9b-027b-4f4c-9142-0e5a2a2247e0'
+    )
+    principalType: 'User'
+    principalId: myPrincipalId
+  }
+}
+
+resource ServiceBusSenderRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (myPrincipalId != '') {
+  name: guid(serviceBusQueue.id, myPrincipalId, 'Azure Service Bus Data Sender')
+  scope: serviceBusQueue
+  properties: {
+    roleDefinitionId: subscriptionResourceId(
+      'Microsoft.Authorization/roleDefinitions',
+      '69a216fc-b8fb-44d8-bc22-1f3c2cd27a39'
+    )
+    principalType: 'User'
+    principalId: myPrincipalId
+  }
+}
+
 resource MyACRRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (myPrincipalId != '') {
   name: guid(RagSearchACR.id, myPrincipalId, 'owner')
   scope: RagSearchACR
   properties: {
     principalId: myPrincipalId
-    principalType: 'ServicePrincipal'
-    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '')
+    principalType: 'User'
+    roleDefinitionId: subscriptionResourceId(
+      'Microsoft.Authorization/roleDefinitions',
+      '8e3af657-a8ff-443c-a75c-2fe8c4bcb635'
+    )
   }
 }
 
 resource OpenAIServiceRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(OpenAIService.id, RagSearchManagedIdentity.id, 'cognitive-services-contributor')
+  name: guid(OpenAIService.id, RagSearchApiManagedIdentity.id, 'cognitive-services-contributor')
   scope: OpenAIService
   properties: {
     roleDefinitionId: subscriptionResourceId(
@@ -95,20 +124,20 @@ resource OpenAIServiceRoleAssignment 'Microsoft.Authorization/roleAssignments@20
       '5e0bd9bd-7b93-4f28-af87-19fc36ad61bd'
     )
     principalType: 'ServicePrincipal'
-    principalId: RagSearchManagedIdentity.properties.principalId
+    principalId: RagSearchApiManagedIdentity.properties.principalId
   }
 }
 
 resource CosmosDBSQLDataContributorRoleAssignment 'Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments@2026-03-15' = {
   parent: CosmosDBAccount
   name: guid(
-    RagSearchManagedIdentity.id,
+    RagSearchApiManagedIdentity.id,
     CosmosDBAccount.name,
     CosmosDBSqlDatabase.name,
     'Cosmos DB Built-in Data Contributor'
   )
   properties: {
-    principalId: RagSearchManagedIdentity.properties.principalId
+    principalId: RagSearchApiManagedIdentity.properties.principalId
     roleDefinitionId: resourceId(
       'Microsoft.DocumentDB/databaseAccounts/sqlRoleDefinitions',
       CosmosDBAccount.name,
@@ -162,7 +191,7 @@ resource ContainerAppEnv 'Microsoft.App/managedEnvironments@2026-07-01' = {
 
 var accountName = names.OpenAIServiceName(rgIdSuffix)
 
-resource OpenAIService 'Microsoft.CognitiveServices/accounts@2025-10-01-preview' = {
+resource OpenAIService 'Microsoft.CognitiveServices/accounts@2026-11-01' = {
   name: accountName
   location: location
   kind: 'OpenAI'
@@ -174,7 +203,7 @@ resource OpenAIService 'Microsoft.CognitiveServices/accounts@2025-10-01-preview'
   identity: {
     type: 'UserAssigned'
     userAssignedIdentities: {
-      '${RagSearchManagedIdentity.id}': {}
+      '${RagSearchApiManagedIdentity.id}': {}
     }
   }
   sku: {
@@ -198,11 +227,11 @@ resource AzOpenAiDeployment 'Microsoft.CognitiveServices/accounts/deployments@20
   }
 }
 
-param cosmosLocation string = 'eastus2'
+param unrestrictedRegion string = 'eastus2'
 
 resource CosmosDBAccount 'Microsoft.DocumentDB/databaseAccounts@2026-03-15' = {
   name: names.CosmosDBAccountName(rgIdSuffix)
-  location: cosmosLocation
+  location: unrestrictedRegion
   kind: 'GlobalDocumentDB'
   properties: {
     databaseAccountOfferType: 'Standard'
@@ -210,7 +239,7 @@ resource CosmosDBAccount 'Microsoft.DocumentDB/databaseAccounts@2026-03-15' = {
     enableAutomaticFailover: false
     locations: [
       {
-        locationName: cosmosLocation
+        locationName: unrestrictedRegion
         failoverPriority: 0
         isZoneRedundant: false
       }
@@ -308,7 +337,7 @@ resource RedisDb 'Microsoft.Cache/redisEnterprise/databases@2026-09-01' = {
 
 resource PostgresServer 'Microsoft.DBforPostgreSQL/flexibleServers@2026-10-01' = {
   name: names.PostgresServerName(rgIdSuffix)
-  location: location
+  location: unrestrictedRegion
   sku: {
     name: 'Standard_B1ms'
     tier: 'Burstable'
@@ -320,7 +349,7 @@ resource PostgresServer 'Microsoft.DBforPostgreSQL/flexibleServers@2026-10-01' =
     }
     highAvailability: {
       mode: 'Disabled'
-    }    
+    }
   }
 }
 
@@ -330,5 +359,22 @@ resource allowVector 'Microsoft.DBforPostgreSQL/flexibleServers/configurations@2
   properties: {
     source: 'user-override'
     value: 'VECTOR'
+  }
+}
+
+resource serviceBusNamespace 'Microsoft.ServiceBus/namespaces@2026-01-01' = {
+  name: names.SBNamespaceName(rgIdSuffix)
+  location: location
+  sku: {
+    name: 'Basic'
+    tier: 'Basic'
+  }
+}
+
+resource serviceBusQueue 'Microsoft.ServiceBus/namespaces/queues@2026-01-01' = {
+  name: names.SBQueueName
+  parent: serviceBusNamespace
+  properties: {
+    maxDeliveryCount: 3
   }
 }
