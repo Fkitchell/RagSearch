@@ -17,14 +17,30 @@ def ingest_document(
     actions: servicebus.ServiceBusMessageActions,
 ):
     try:
-        payload = json.loads(str(msg))
-        logging.info(f"Processed payload: {payload}")
+        body = b"".join(msg.body).decode("utf-8")
+        payload = json.loads(body)
+        validate_payload(payload)
         actions.complete(msg)
-    except (json.JSONDecodeError, UnicodeDecodeError) as e:
+    except (json.JSONDecodeError, UnicodeDecodeError, InvalidMessageError) as e:
         logging.error("Error occurred while processing the message: %s", e)
         actions.deadletter(
             message=msg,
             deadletter_reason="Invalid message format",
-            deadletter_error_description=f"Invalid message format, with error: {str(e)}, message: {str(msg)}"
+            deadletter_error_description="Invalid message format, with error: %s" % e
         )
-        return
+
+def validate_payload(payload):
+    is_valid = "documentId" in payload and "content" in payload
+    if not is_valid:
+        raise InvalidMessageError("Invalid payload", None)
+    return is_valid
+
+class InvalidMessageError(Exception):
+    """Raised when a ServiceBus message is valid JSON, but is missing fields, and will need to be fixed before processing."""
+    def __init__(self, message, exception: Exception):
+        super().__init__(message)
+        self.message = message
+        self.exception = exception
+        
+    def __str__(self):
+        return self.message
