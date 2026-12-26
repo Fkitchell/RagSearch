@@ -5,6 +5,9 @@ import logging
 
 app = func.FunctionApp()
 
+class InvalidMessageError(Exception):
+    """Raised when a ServiceBus message is valid JSON, but is missing fields, and will need to be fixed before processing."""
+    pass
 
 @app.service_bus_queue_trigger(
     arg_name="msg",
@@ -25,22 +28,26 @@ def ingest_document(
         logging.error("Error occurred while processing the message: %s", e)
         actions.deadletter(
             message=msg,
-            deadletter_reason="Invalid message format",
-            deadletter_error_description="Invalid message format, with error: %s" % e
+            deadletter_reason="Invalid message format. %s" % e,
+            deadletter_error_description="Invalid message format, with error: %s" % e,
         )
 
 def validate_payload(payload):
-    is_valid = "documentId" in payload and "content" in payload
+    is_valid = isinstance(payload, dict)
     if not is_valid:
-        raise InvalidMessageError("Invalid payload", None)
-    return is_valid
+        raise InvalidMessageError("Payload is not a JSON object.", None)
 
-class InvalidMessageError(Exception):
-    """Raised when a ServiceBus message is valid JSON, but is missing fields, and will need to be fixed before processing."""
-    def __init__(self, message, exception: Exception):
-        super().__init__(message)
-        self.message = message
-        self.exception = exception
-        
-    def __str__(self):
-        return self.message
+    if not payload:
+        raise InvalidMessageError("Empty payload", None)
+
+    error_msg = ""
+    if payload["documentId"] is not str or payload["documentId"].strip() == "":
+        is_valid = False
+        error_msg += "Invalid documentId"
+
+    if payload["content"] is not str or payload["content"].strip() == "":
+        is_valid = False
+        error_msg += "Invalid content"
+
+    if not is_valid:
+        raise InvalidMessageError(error_msg, None)
