@@ -108,6 +108,19 @@ resource IngestionFuncSBReceiverRoleAssignment 'Microsoft.Authorization/roleAssi
   }
 }
 
+resource RagSearchIngestionContainerRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(RagSearchStorageAccount.id, RagSearchIngestionManagedIdentity.id, 'Storage Blob Data Owner')
+  scope: RagSearchStorageAccount
+  properties: {
+    principalId: RagSearchIngestionManagedIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId(
+      'Microsoft.Authorization/roleDefinitions',
+      'b7e6dc6d-f1e8-4753-8033-0f276bb0955b'
+    )
+  }
+}
+
 resource ServiceBusSenderRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (myPrincipalId != '') {
   name: guid(serviceBusQueue.id, myPrincipalId, 'Azure Service Bus Data Sender')
   scope: serviceBusQueue
@@ -399,8 +412,24 @@ resource serviceBusQueue 'Microsoft.ServiceBus/namespaces/queues@2026-01-01' = {
 resource RagSearchStorageAccount 'Microsoft.Storage/storageAccounts@2026-09-01' = {
   name: names.StorageAccountName(rgIdSuffix)
   location: location
-  kind: 'BlobStorage' 
+  kind: 'StorageV2'
   sku: {
     name: 'Standard_LRS'
   }
+  properties: {
+    allowBlobPublicAccess: false
+    allowSharedKeyAccess: false
+    minimumTlsVersion: 'TLS1_2'
+    supportsHttpsTrafficOnly: true
+  }
+}
+
+resource RagSearchBlobService 'Microsoft.Storage/storageAccounts/blobServices@2026-09-01' = {
+  name: 'default'
+  parent: RagSearchStorageAccount
+}
+
+resource RagSearchContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2026-09-01' = {
+  name: names.RagSearchContainerName(rgIdSuffix)
+  parent: RagSearchBlobService
 }

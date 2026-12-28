@@ -58,3 +58,5 @@ func AppInsightsName(suffix string) string => 'appi-ragsearch-${suffix}'
 @export()
 func StorageAccountName(suffix string) string => 'st${suffix}'
 
+@export()
+func RagSearchContainerName(suffix string) string => 'app-package-ingest-${suffix}'
