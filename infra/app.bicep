@@ -149,3 +149,16 @@ resource ContainerApp 'Microsoft.App/containerApps@2026-07-01' = {
     }
   }
 }
+
+resource IngestionFunctionPlan 'Microsoft.Web/serverfarms@2025-03-01' = {
+  name: names.IngestPlanName(rgIdSuffix)
+  location: rgLocation
+  kind: 'functionapp'
+  sku: {
+    name: 'FC1'
+    tier: 'FlexConsumption'
+  }
+  properties: {
+    reserved: true
+  }
+}

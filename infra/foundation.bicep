@@ -129,7 +129,7 @@ resource RagSearchIngestionAppInsightsRoleAssignment 'Microsoft.Authorization/ro
     principalId: RagSearchIngestionManagedIdentity.properties.principalId
     roleDefinitionId: subscriptionResourceId(
       'Microsoft.Authorization/roleDefinitions',
-      'b7e6dc6d-f1e8-4753-8033-0f276bb0955b'
+      '3913510d-42f4-4e42-8a64-420c390055eb'
     )
   }
 }
