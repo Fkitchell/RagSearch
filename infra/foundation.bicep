@@ -121,6 +121,19 @@ resource RagSearchIngestionContainerRoleAssignment 'Microsoft.Authorization/role
   }
 }
 
+resource RagSearchIngestionAppInsightsRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(RagSearchAppInsights.id, RagSearchIngestionManagedIdentity.id, 'Monitoring Metrics Publisher')
+  scope: RagSearchAppInsights
+  properties: {
+    principalType: 'ServicePrincipal'
+    principalId: RagSearchIngestionManagedIdentity.properties.principalId
+    roleDefinitionId: subscriptionResourceId(
+      'Microsoft.Authorization/roleDefinitions',
+      'b7e6dc6d-f1e8-4753-8033-0f276bb0955b'
+    )
+  }
+}
+
 resource ServiceBusSenderRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (myPrincipalId != '') {
   name: guid(serviceBusQueue.id, myPrincipalId, 'Azure Service Bus Data Sender')
   scope: serviceBusQueue
@@ -429,7 +442,18 @@ resource RagSearchBlobService 'Microsoft.Storage/storageAccounts/blobServices@20
   parent: RagSearchStorageAccount
 }
 
-resource RagSearchContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2026-09-01' = {
-  name: names.RagSearchContainerName(rgIdSuffix)
+resource IngestDeploymentContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2026-09-01' = {
+  name: names.IngestDeploymentContainerName(rgIdSuffix)
   parent: RagSearchBlobService
+}
+
+resource RagSearchAppInsights 'Microsoft.Insights/components@2020-02-02' = {
+  name: names.AppInsightsName(rgIdSuffix)
+  location: location
+  kind: 'web'
+  properties: {
+    Application_Type: 'web'
+    WorkspaceResourceId: logAnalyticsWorkspace.id
+    DisableLocalAuth: true
+  }
 }
