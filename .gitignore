@@ -434,3 +434,4 @@ FodyWeavers.xsd
 __blobstorage__/
 __queuestorage__/
 __azurite_db*
+infra/foundation.json
