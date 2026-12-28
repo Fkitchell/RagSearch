@@ -10,6 +10,10 @@ resource RagSearchApiManagedIdentity 'Microsoft.ManagedIdentity/userAssignedIden
   name: names.RagSearchApiManagedIdentityName(rgIdSuffix)
 }
 
+resource FunctionIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2018-11-30' existing = {
+  name: names.IngestManagedIdentityName(rgIdSuffix)
+}
+
 resource ContainerAppEnv 'Microsoft.App/managedEnvironments@2026-07-01' existing = {
   name: names.RagSearchContainerAppEnvName(rgIdSuffix)
 }

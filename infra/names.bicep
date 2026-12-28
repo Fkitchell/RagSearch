@@ -42,3 +42,19 @@ func LogAnalyticsWorkspaceName(suffix string) string => 'log-ragsearch-${suffix}
 
 @export()
 func ContainerAppName(suffix string) string => 'ca-api-ragsearch-${suffix}'
+
+@export()
+func IngestManagedIdentityName(suffix string) string => 'id-ingest-ragsearch-${suffix}'
+
+@export()
+func IngestFunctionAppName(suffix string) string => 'func-ingest-ragsearch-${suffix}'
+
+@export()
+func IngestPlanName(suffix string) string => 'asp-ingest-ragsearch-${suffix}'
+
+@export()
+func AppInsightsName(suffix string) string => 'appi-ragsearch-${suffix}'
+
+@export()
+func StorageAccountName(suffix string) string => 'st${suffix}'
+

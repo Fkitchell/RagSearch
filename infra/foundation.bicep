@@ -1,6 +1,7 @@
 import * as names from 'names.bicep'
 
 param myPrincipalId string = ''
+param unrestrictedRegion string = 'eastus2'
 
 var location = resourceGroup().location
 var rgIdSuffix = uniqueString(resourceGroup().id)
@@ -35,6 +36,11 @@ resource RagSearchACR 'Microsoft.ContainerRegistry/registries@2025-11-01' = {
 
 resource RagSearchApiManagedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2018-11-30' = {
   name: names.RagSearchApiManagedIdentityName(rgIdSuffix)
+  location: location
+}
+
+resource RagSearchIngestionManagedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2018-11-30' = {
+  name: names.IngestManagedIdentityName(rgIdSuffix)
   location: location
 }
 
@@ -86,6 +92,19 @@ resource ServiceBusReceiverRoleAssignment 'Microsoft.Authorization/roleAssignmen
     )
     principalType: 'User'
     principalId: myPrincipalId
+  }
+}
+
+resource IngestionFuncSBReceiverRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(serviceBusQueue.id, RagSearchIngestionManagedIdentity.id, 'Azure Service Bus Data Receiver')
+  scope: serviceBusQueue
+  properties: {
+    roleDefinitionId: subscriptionResourceId(
+      'Microsoft.Authorization/roleDefinitions',
+      '4f6d3b9b-027b-4f4c-9142-0e5a2a2247e0'
+    )
+    principalType: 'ServicePrincipal'
+    principalId: RagSearchIngestionManagedIdentity.properties.principalId
   }
 }
 
@@ -226,8 +245,6 @@ resource AzOpenAiDeployment 'Microsoft.CognitiveServices/accounts/deployments@20
     capacity: 80
   }
 }
-
-param unrestrictedRegion string = 'eastus2'
 
 resource CosmosDBAccount 'Microsoft.DocumentDB/databaseAccounts@2026-03-15' = {
   name: names.CosmosDBAccountName(rgIdSuffix)
@@ -376,5 +393,14 @@ resource serviceBusQueue 'Microsoft.ServiceBus/namespaces/queues@2026-01-01' = {
   parent: serviceBusNamespace
   properties: {
     maxDeliveryCount: 3
+  }
+}
+
+resource RagSearchStorageAccount 'Microsoft.Storage/storageAccounts@2026-09-01' = {
+  name: names.StorageAccountName(rgIdSuffix)
+  location: location
+  kind: 'BlobStorage' 
+  sku: {
+    name: 'Standard_LRS'
   }
 }
