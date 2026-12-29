@@ -178,7 +178,7 @@ resource IngestionFunctionPlan 'Microsoft.Web/serverfarms@2025-03-01' = {
 resource IngestionFunction 'Microsoft.Web/sites@2025-03-01' = {
   name: names.IngestFunctionAppName(rgIdSuffix)
   location: rgLocation
-  kind: 'functionapp, linux'
+  kind: 'functionapp,linux'
   identity: {
     type: 'UserAssigned'
     userAssignedIdentities: {
@@ -210,13 +210,14 @@ resource IngestionFunction 'Microsoft.Web/sites@2025-03-01' = {
     }
     siteConfig: {
       appSettings: [
-        { name: 'AzureWebJobsStorage__credential', value:	'managedidentity' }
-        { name: 'AzureWebJobsStorage__clientId', value:	IngestFunctionIdentity.properties.clientId }
-        { name: 'ServiceBusConnection__fullyQualifiedNamespace', value:	'${serviceBusNamespace.name}.servicebus.windows.net' }
-        { name: 'ServiceBusConnection__credential', value:	'managedidentity'	}
-        { name: 'ServiceBusConnection__clientId', value:	IngestFunctionIdentity.properties.clientId }
-        { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value:	RagSearchAppInsights.properties.ConnectionString	}
-        { name: 'APPLICATIONINSIGHTS_AUTHENTICATION_STRING', value:	'ClientId=${IngestFunctionIdentity.properties.clientId};Authorization=AAD' }
+        { name: 'AzureWebJobsStorage__accountName', value: RagSearchStorageAccount.name }
+        { name: 'AzureWebJobsStorage__credential', value: 'managedidentity' }
+        { name: 'AzureWebJobsStorage__clientId', value: IngestFunctionIdentity.properties.clientId }
+        { name: 'ServiceBusConnection__fullyQualifiedNamespace', value: '${serviceBusNamespace.name}.servicebus.windows.net' }
+        { name: 'ServiceBusConnection__credential', value: 'managedidentity' }
+        { name: 'ServiceBusConnection__clientId', value: IngestFunctionIdentity.properties.clientId }
+        { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: RagSearchAppInsights.properties.ConnectionString }
+        { name: 'APPLICATIONINSIGHTS_AUTHENTICATION_STRING', value: 'ClientId=${IngestFunctionIdentity.properties.clientId};Authorization=AAD' }
       ]
     }
   }
