@@ -32,5 +32,12 @@
     "github-actions.workflows.pinned.workflows": [
         ".github/workflows/ValidatePR.yml",
         ".github/workflows/ragsearch-api-AutoDeploy.yml"
-    ]
+    ],
+    "azureFunctions.deploySubpath": "RagSearch.Ingestion",
+    "azureFunctions.scmDoBuildDuringDeployment": true,
+    "azureFunctions.pythonVenv": ".venv",
+    "azureFunctions.projectLanguage": "Python",
+    "azureFunctions.projectRuntime": "~4",
+    "debug.internalConsoleOptions": "neverOpen",
+    "azureFunctions.projectLanguageModel": 2
 }

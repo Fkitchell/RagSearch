@@ -6,8 +6,12 @@ var rgLocation string = resourceGroup().location
 
 var rgIdSuffix = uniqueString(resourceGroup().id)
 
-resource RagSearchManagedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2018-11-30' existing = {
-  name: names.RagSearchManagedIdentityName(rgIdSuffix)
+resource RagSearchApiManagedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2018-11-30' existing = {
+  name: names.RagSearchApiManagedIdentityName(rgIdSuffix)
+}
+
+resource IngestFunctionIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2018-11-30' existing = {
+  name: names.IngestManagedIdentityName(rgIdSuffix)
 }
 
 resource ContainerAppEnv 'Microsoft.App/managedEnvironments@2026-07-01' existing = {
@@ -35,13 +39,25 @@ resource RedisCluster 'Microsoft.Cache/redisEnterprise@2026-09-01' existing = {
   name: names.RedisClusterName(rgIdSuffix)
 }
 
+resource RagSearchStorageAccount 'Microsoft.Storage/storageAccounts@2026-09-01' existing = {
+  name: names.StorageAccountName(rgIdSuffix)
+}
+
+resource RagSearchAppInsights 'Microsoft.Insights/components@2020-02-02' existing = {
+  name: names.AppInsightsName(rgIdSuffix)
+}
+
+resource serviceBusNamespace 'Microsoft.ServiceBus/namespaces@2026-01-01' existing = {
+  name: names.SBNamespaceName(rgIdSuffix)
+}
+
 resource ContainerApp 'Microsoft.App/containerApps@2026-07-01' = {
-  name: 'ragsearch-api'
+  name: names.ContainerAppName(rgIdSuffix)
   location: rgLocation
   identity: {
     type: 'UserAssigned'
     userAssignedIdentities: {
-      '${RagSearchManagedIdentity.id}': {}
+      '${RagSearchApiManagedIdentity.id}': {}
     }
   }
   properties: {
@@ -59,7 +75,7 @@ resource ContainerApp 'Microsoft.App/containerApps@2026-07-01' = {
       registries: [
         {
           server: RagSearchACR.properties.loginServer
-          identity: RagSearchManagedIdentity.id
+          identity: RagSearchApiManagedIdentity.id
         }
       ]
     }
@@ -85,7 +101,7 @@ resource ContainerApp 'Microsoft.App/containerApps@2026-07-01' = {
           name: 'ragsearch-container'
           image: '${RagSearchACR.properties.loginServer}/ragsearch-api:${imageTag}'
           env: [
-            { name: 'AZURE_CLIENT_ID', value: RagSearchManagedIdentity.properties.clientId }
+            { name: 'AZURE_CLIENT_ID', value: RagSearchApiManagedIdentity.properties.clientId }
             { name: 'EntraId__TenantId', value: tenant().tenantId }
             { name: 'Cosmos__Endpoint', value: CosmosDBAccount.properties.documentEndpoint }
             { name: 'Cosmos__DatabaseName', value: names.CosmosDBSqlDatabaseName }
@@ -141,6 +157,67 @@ resource ContainerApp 'Microsoft.App/containerApps@2026-07-01' = {
             memory: '2Gi'
           }
         }
+      ]
+    }
+  }
+}
+
+resource IngestionFunctionPlan 'Microsoft.Web/serverfarms@2025-03-01' = {
+  name: names.IngestPlanName(rgIdSuffix)
+  location: rgLocation
+  kind: 'functionapp'
+  sku: {
+    name: 'FC1'
+    tier: 'FlexConsumption'
+  }
+  properties: {
+    reserved: true
+  }
+}
+
+resource IngestionFunction 'Microsoft.Web/sites@2025-03-01' = {
+  name: names.IngestFunctionAppName(rgIdSuffix)
+  location: rgLocation
+  kind: 'functionapp,linux'
+  identity: {
+    type: 'UserAssigned'
+    userAssignedIdentities: {
+      '${IngestFunctionIdentity.id}': {}
+    }
+  }
+  properties: {
+    serverFarmId: IngestionFunctionPlan.id
+    httpsOnly: true
+    functionAppConfig: {
+      deployment: {
+        storage: {
+          type: 'blobContainer'
+          value: '${RagSearchStorageAccount.properties.primaryEndpoints.blob}${names.IngestDeploymentContainerName(rgIdSuffix)}'
+          authentication: {
+            type: 'UserAssignedIdentity'
+            userAssignedIdentityResourceId: IngestFunctionIdentity.id
+          }
+        }
+      }
+      scaleAndConcurrency: {
+        instanceMemoryMB: 2048
+        maximumInstanceCount: 5
+      }
+      runtime: {
+        name: 'python'
+        version: '3.13'
+      }
+    }
+    siteConfig: {
+      appSettings: [
+        { name: 'AzureWebJobsStorage__accountName', value: RagSearchStorageAccount.name }
+        { name: 'AzureWebJobsStorage__credential', value: 'managedidentity' }
+        { name: 'AzureWebJobsStorage__clientId', value: IngestFunctionIdentity.properties.clientId }
+        { name: 'ServiceBusConnection__fullyQualifiedNamespace', value: '${serviceBusNamespace.name}.servicebus.windows.net' }
+        { name: 'ServiceBusConnection__credential', value: 'managedidentity' }
+        { name: 'ServiceBusConnection__clientId', value: IngestFunctionIdentity.properties.clientId }
+        { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: RagSearchAppInsights.properties.ConnectionString }
+        { name: 'APPLICATIONINSIGHTS_AUTHENTICATION_STRING', value: 'ClientId=${IngestFunctionIdentity.properties.clientId};Authorization=AAD' }
       ]
     }
   }
