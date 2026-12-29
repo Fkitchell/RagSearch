@@ -10,7 +10,7 @@ resource RagSearchApiManagedIdentity 'Microsoft.ManagedIdentity/userAssignedIden
   name: names.RagSearchApiManagedIdentityName(rgIdSuffix)
 }
 
-resource FunctionIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2018-11-30' existing = {
+resource IngestFunctionIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2018-11-30' existing = {
   name: names.IngestManagedIdentityName(rgIdSuffix)
 }
 
@@ -37,6 +37,18 @@ resource azOpenAiDeployment 'Microsoft.CognitiveServices/accounts/deployments@20
 
 resource RedisCluster 'Microsoft.Cache/redisEnterprise@2026-09-01' existing = {
   name: names.RedisClusterName(rgIdSuffix)
+}
+
+resource RagSearchStorageAccount 'Microsoft.Storage/storageAccounts@2026-09-01' existing = {
+  name: names.StorageAccountName(rgIdSuffix)
+}
+
+resource RagSearchAppInsights 'Microsoft.Insights/components@2020-02-02' existing = {
+  name: names.AppInsightsName(rgIdSuffix)
+}
+
+resource serviceBusNamespace 'Microsoft.ServiceBus/namespaces@2026-01-01' existing = {
+  name: names.SBNamespaceName(rgIdSuffix)
 }
 
 resource ContainerApp 'Microsoft.App/containerApps@2026-07-01' = {
@@ -160,5 +172,52 @@ resource IngestionFunctionPlan 'Microsoft.Web/serverfarms@2025-03-01' = {
   }
   properties: {
     reserved: true
+  }
+}
+
+resource IngestionFunction 'Microsoft.Web/sites@2025-03-01' = {
+  name: names.IngestFunctionAppName(rgIdSuffix)
+  location: rgLocation
+  kind: 'functionapp, linux'
+  identity: {
+    type: 'UserAssigned'
+    userAssignedIdentities: {
+      '${IngestFunctionIdentity.id}': {}
+    }
+  }
+  properties: {
+    serverFarmId: IngestionFunctionPlan.id
+    httpsOnly: true
+    functionAppConfig: {
+      deployment: {
+        storage: {
+          type: 'blobContainer'
+          value: '${RagSearchStorageAccount.properties.primaryEndpoints.blob}${names.IngestDeploymentContainerName(rgIdSuffix)}'
+          authentication: {
+            type: 'UserAssignedIdentity'
+            userAssignedIdentityResourceId: IngestFunctionIdentity.id
+          }
+        }
+      }
+      scaleAndConcurrency: {
+        instanceMemoryMB: 2048
+        maximumInstanceCount: 5
+      }
+      runtime: {
+        name: 'python'
+        version: '3.13'
+      }
+    }
+    siteConfig: {
+      appSettings: [
+        { name: 'AzureWebJobsStorage__credential', value:	'managedidentity' }
+        { name: 'AzureWebJobsStorage__clientId', value:	IngestFunctionIdentity.properties.clientId }
+        { name: 'ServiceBusConnection__fullyQualifiedNamespace', value:	'${serviceBusNamespace.name}.servicebus.windows.net' }
+        { name: 'ServiceBusConnection__credential', value:	'managedidentity'	}
+        { name: 'ServiceBusConnection__clientId', value:	IngestFunctionIdentity.properties.clientId }
+        { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value:	RagSearchAppInsights.properties.ConnectionString	}
+        { name: 'APPLICATIONINSIGHTS_AUTHENTICATION_STRING', value:	'ClientId=${IngestFunctionIdentity.properties.clientId};Authorization=AAD' }
+      ]
+    }
   }
 }
