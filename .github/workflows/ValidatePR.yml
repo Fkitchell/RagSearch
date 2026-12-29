@@ -73,9 +73,9 @@ jobs:
       - name: "Az CLI login"
         uses: azure/login@v3
         with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID_WHATIF }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ vars.AZURE_CLIENT_ID_WHATIF }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
       - name: Bicep Lint
         uses: Azure/cli@v1
@@ -89,7 +89,7 @@ jobs:
           operation: whatIf
           validation-level: providerNoRbac
           scope: resourceGroup
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
           resource-group-name: RagSearch
           template-file: infra/foundation.bicep
 
@@ -107,10 +107,9 @@ jobs:
       - name: "Az CLI login"
         uses: azure/login@v3
         with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID_WHATIF }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-
+          client-id: ${{ vars.AZURE_CLIENT_ID_WHATIF }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
       - name: What-if App
         uses: azure/bicep-deploy@v2.5.0
@@ -119,7 +118,7 @@ jobs:
           operation: whatIf
           validation-level: providerNoRbac
           scope: resourceGroup
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
           parameters: '{"imageTag": "${{ github.event.pull_request.head.sha }}"}'
           resource-group-name: RagSearch
           template-file: infra/app.bicep
