@@ -14,7 +14,7 @@ on:
   # Allow manual trigger
   workflow_dispatch:
 
-concurrency: { group: deploy-main, cancel-in-progress: false }
+concurrency: { group: deploy-main, cancel-in-progress: true }
 
 permissions:
   id-token: write
@@ -31,9 +31,9 @@ jobs:
 
       - uses: azure/login@v3
         with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
       - name: Deploy foundational infra
         uses: azure/bicep-deploy@v2.5.0
@@ -41,7 +41,7 @@ jobs:
           type: deployment
           operation: create
           scope: resourceGroup
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
           resource-group-name: RagSearch
           template-file: infra/foundation.bicep
 
@@ -58,9 +58,9 @@ jobs:
       - name: Azure login
         uses: azure/login@v3
         with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
       - id: acr
         run: echo "name=$(az acr list -g RagSearch --query '[0].name' -o tsv)" >> "$GITHUB_OUTPUT"
@@ -94,16 +94,16 @@ jobs:
 
       - uses: azure/login@v3
         with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
       - name: Deploy Application
         uses: azure/bicep-deploy@v2.5.0
         with:
           type: deployment
           operation: create
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
           scope: resourceGroup
           resource-group-name: RagSearch
           template-file: infra/app.bicep
