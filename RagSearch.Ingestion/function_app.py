@@ -5,9 +5,12 @@ import logging
 
 app = func.FunctionApp()
 
+
 class InvalidMessageError(Exception):
     """Raised when a ServiceBus message is valid JSON, but is missing fields, and will need to be fixed before processing."""
+
     pass
+
 
 @app.service_bus_queue_trigger(
     arg_name="msg",
@@ -24,7 +27,13 @@ def ingest_document(
         payload = json.loads(body)
         validate_payload(payload)
         actions.complete(msg)
-    except (json.JSONDecodeError, UnicodeDecodeError, InvalidMessageError) as e:
+        logging.info("Message processed")
+    except (
+        json.JSONDecodeError,
+        UnicodeDecodeError,
+        InvalidMessageError,
+        KeyError
+    ) as e:
         logging.error("Error occurred while processing the message: %s", e)
         actions.deadletter(
             message=msg,
@@ -32,22 +41,26 @@ def ingest_document(
             deadletter_error_description="Invalid message format, with error: %s" % e,
         )
 
+
 def validate_payload(payload):
     is_valid = isinstance(payload, dict)
     if not is_valid:
-        raise InvalidMessageError("Payload is not a JSON object.", None)
+        raise InvalidMessageError("Payload is not a JSON object.")
 
-    if not payload:
-        raise InvalidMessageError("Empty payload", None)
-
-    error_msg = ""
-    if payload["documentId"] is not str or payload["documentId"].strip() == "":
+    error_msg = [""]
+    if (
+        not isinstance(payload.get("documentId"), str)
+        or payload.get("documentId", "").strip() == ""
+    ):
         is_valid = False
-        error_msg += "Invalid documentId"
+        error_msg.append("Invalid documentId")
 
-    if payload["content"] is not str or payload["content"].strip() == "":
+    if (
+        not isinstance(payload.get("content"), str)
+        or payload.get("content", "").strip() == ""
+    ):
         is_valid = False
-        error_msg += "Invalid content"
+        error_msg.append("Invalid content")
 
     if not is_valid:
-        raise InvalidMessageError(error_msg, None)
+        raise InvalidMessageError("; ".join(error_msg))
