@@ -1,6 +1,7 @@
 import * as names from 'names.bicep'
 
 param myPrincipalId string = ''
+param myPrincipalName string = ''
 param unrestrictedRegion string = 'eastus2'
 
 var location = resourceGroup().location
@@ -393,7 +394,23 @@ resource PostgresServer 'Microsoft.DBforPostgreSQL/flexibleServers@2026-10-01' =
     highAvailability: {
       mode: 'Disabled'
     }
+    authConfig: {
+      activeDirectoryAuth: 'Enabled'
+      passwordAuth: 'Disabled'
+      tenantId: tenant().tenantId
+    }
   }
+}
+
+resource PostgresAdmin 'Microsoft.DBforPostgreSQL/flexibleServers/administrators@2026-10-01' = if (myPrincipalId != '') {
+  parent: PostgresServer
+  name: myPrincipalId
+  properties: {
+    tenantId: tenant().tenantId
+    principalType: 'User'
+    principalName: myPrincipalName
+  }
+  dependsOn: [allowVector]
 }
 
 resource allowVector 'Microsoft.DBforPostgreSQL/flexibleServers/configurations@2026-10-01' = {
